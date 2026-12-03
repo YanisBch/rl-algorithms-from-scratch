@@ -48,6 +48,25 @@ def transform_observation(observation,
     observation_discrete.append(np.digitize(observation[3], pole_velocity))
     return observation_discrete
 
+
+def initialize_q_table(state_space, action_space):
+    """Initializes the Q-table with zeros for all state-action pairs.
+
+    Creates a 2D matrix where rows correspond to possible discrete states and
+    columns correspond to available actions.
+
+    Args:
+        state_space (int): Total number of discrete states in the environment.
+        action_space (int): Total number of possible actions the agent can
+        take.
+
+    Returns:
+        np.ndarray: A 2D array of shape `(state_space, action_space)` filled
+            with zeros.
+    """
+    Qtable = np.zeros((state_space, action_space))
+    return Qtable
+
 env = gym.make('CartPole-v1', render_mode="human")
 
 # The CartPole environment: balance a pole on a moving cart
