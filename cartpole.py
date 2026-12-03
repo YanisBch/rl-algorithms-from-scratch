@@ -1,4 +1,52 @@
 import gymnasium as gym
+import numpy as np
+
+# Limite translation
+
+def transform_observation(observation, 
+                          min_x, max_x, 
+                          min_cart_velo, max_cart_velo,
+                          min_pole_angle, max_pole_angle,
+                          min_pole_velocity, max_pole_velocity, nb_interval):
+    """Discretizes a continuous state from the CartPole environment for Q-Learning.
+
+    A Q-table can only store a finite number of states. However, with
+    four continuous observation variables, there is an infinite number of possible
+    states. This function solves this issue by grouping nearby values into the
+    same bin to convert the continuous state into discrete indices
+    usable in a Q-table.
+
+    Args:
+        observation (list | np.ndarray): A 4-element continuous state vector
+          [cart_position, cart_velocity, pole_angle, pole_angular_velocity].
+        min_x (float): Minimum bound for the cart position.
+        max_x (float): Maximum bound for the cart position.
+        min_cart_velo (float): Minimum bound for the cart velocity.
+        max_cart_velo (float): Maximum bound for the cart velocity.
+        min_pole_angle (float): Minimum bound for the pole angle (in radians).
+        max_pole_angle (float): Maximum bound for the pole angle (in radians).
+        min_pole_velocity (float): Minimum bound for the pole angular velocity.
+        max_pole_velocity (float): Maximum bound for the pole angular velocity.
+        nb_interval (int): Number of intervals (bins) used to discretize each
+          variable.
+
+    Returns:
+        list[int]: A list of 4 integers ranging from `0` to `nb_interval - 1`,
+            representing the discrete bin indices for each variable.
+    """
+    observation_discrete = []
+    
+    # Create bin thresholds
+    position_x = np.linspace(min_x, max_x, nb_interval+1)[1:-1]
+    cart_velo = np.linspace(min_cart_velo, max_cart_velo, nb_interval+1)[1:-1]
+    pole_angle = np.linspace(min_pole_angle, max_pole_angle, nb_interval+1)[1:-1]
+    pole_velocity = np.linspace(min_pole_velocity, max_pole_velocity, nb_interval+1)[1:-1]
+    # Convert continuous values to discrete bin indices
+    observation_discrete.append(np.digitize(observation[0], position_x))
+    observation_discrete.append(np.digitize(observation[1], cart_velo))
+    observation_discrete.append(np.digitize(observation[2], pole_angle))
+    observation_discrete.append(np.digitize(observation[3], pole_velocity))
+    return observation_discrete
 
 env = gym.make('CartPole-v1', render_mode="human")
 
@@ -11,22 +59,27 @@ observation, info = env.reset()
 
 print(observation)
 
+transform_observation(observation, -4.8, 4.8, -5, -5, -0.418, 0.418, -20, 20, 4)
+print(transform_observation(observation, -4.8, 4.8, 0, 0, 0, 0, 0, 0, 4))
+
 episode_over = False
 total_reward = 0
 
-while not episode_over:
-    # Choose an action: 0 = push cart left, 1 = push cart right
-    action = env.action_space.sample()  # Random action for now - real agents will be smarter!
 
+while not episode_over:
+    #Choose an action: 0 = push cart left, 1 = push cart right
+    action = env.action_space.sample()  # Random action for now - real agents will be smarter!
+    
     # Take the action and see what happens
     observation, reward, terminated, truncated, info = env.step(action)
-
+    print(observation)
     # reward: +1 for each step the pole stays upright
     # terminated: True if pole falls too far (agent failed)
     # truncated: True if we hit the time limit (500 steps)
 
     total_reward += reward
-    episode_over = terminated or truncated
+    #episode_over = terminated or truncated
 
 print(f"Episode finished! Total reward: {total_reward}")
 env.close()
+  
