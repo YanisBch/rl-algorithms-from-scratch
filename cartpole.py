@@ -99,7 +99,7 @@ def epsilon_greedy_policy(Qtable, state, epsilon):
         action = env.action_space.sample()
     return action
 
-env = gym.make('CartPole-v1', render_mode="human")
+env = gym.make('CartPole-v1')
 
 # The CartPole environment: balance a pole on a moving cart
 # - Simple but not trivial
@@ -108,24 +108,51 @@ env = gym.make('CartPole-v1', render_mode="human")
 
 observation, info = env.reset()
 
-episode_over = False
-total_reward = 0
+epsilon = 1
+episode = True
+qtable = initialize_q_table(256, 2)
+nb_episode = 0
+actualization = 0.99
+alpha = 0.01
 
-
-while not episode_over:
-    #Choose an action: 0 = push cart left, 1 = push cart right
-    action = env.action_space.sample()  # Random action for now - real agents will be smarter!
+# Training Loop
+while episode:
+    observation, info = env.reset()
     
-    # Take the action and see what happens
-    observation, reward, terminated, truncated, info = env.step(action)
-    print(observation)
-    # reward: +1 for each step the pole stays upright
-    # terminated: True if pole falls too far (agent failed)
-    # truncated: True if we hit the time limit (500 steps)
+    reward = 0
+    episode_over = False
+    total_reward = 0
+    while not episode_over:
+        
+        state = tuple_to_index(transform_observation(observation, -4.8, 4.8, -3, 3, -0.418, 0.418, -3, 3, 4))
+        # Choose action random or qtable    
+        action = epsilon_greedy_policy(qtable, state, epsilon)
+        
+        observation, reward, terminated, truncated, info = env.step(action)
+        
+        # reward: +1 for each step the pole stays upright
+        if terminated:
+            target = reward
+        else:
+            target = reward + actualization * np.max(qtable[tuple_to_index(transform_observation(observation, -4.8, 4.8, -3, 3, -0.418, 0.418, -3, 3, 4))])
+        
+        
+        td_error = target - qtable[state][action]
+        qtable[state][action] += alpha * td_error
+        total_reward += reward
+        
+        episode_over = terminated or truncated
 
-    total_reward += reward
-    #episode_over = terminated or truncated
-
-print(f"Episode finished! Total reward: {total_reward}")
+    print(f"Episode finished! Total reward: {total_reward}")
+    
+    if epsilon > 0.05:
+        epsilon -= 1e-4
+        
+    nb_episode += 1 
+    
+    if nb_episode == 10000:
+        episode = False
+        
 env.close()
+    
   
