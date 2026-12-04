@@ -1,6 +1,7 @@
 import gymnasium as gym
 import numpy as np
 import random as random
+import matplotlib.pyplot as plt
 
 # Limite translation
 
@@ -99,6 +100,30 @@ def epsilon_greedy_policy(Qtable, state, epsilon):
         action = env.action_space.sample()
     return action
 
+def graph_reward_per_episode(reward_list):
+    """Plot the cumulative reward obtained in each training episode.
+
+    Args:
+        reward_list: A sequence  of numerical values where each element represents the total reward
+        for a single episode, ordered chronologically starting from episode 1.
+
+    Returns:
+        None. Displays the rendered Matplotlib figure directly.
+        
+    """
+    
+    episodes = range(1, len(reward_list) + 1)
+    plt.figure(figsize=(10, 5))
+    plt.plot(episodes, reward_list, label="Total Reward per Episode", color="steelblue")
+
+    plt.title("Total Reward per Episode")
+    plt.xlabel("Episode")
+    plt.ylabel("Total Reward")
+    plt.grid(True, linestyle="--", alpha=0.6)
+    plt.legend()
+    plt.tight_layout()
+    plt.show()
+
 env = gym.make('CartPole-v1')
 
 # The CartPole environment: balance a pole on a moving cart
@@ -114,6 +139,7 @@ qtable = initialize_q_table(256, 2)
 nb_episode = 0
 actualization = 0.99
 alpha = 0.01
+reward_list = []
 
 # Training Loop
 while episode:
@@ -143,7 +169,7 @@ while episode:
         
         episode_over = terminated or truncated
 
-    print(f"Episode finished! Total reward: {total_reward}")
+    reward_list.append(total_reward)
     
     if epsilon > 0.05:
         epsilon -= 1e-4
@@ -152,7 +178,17 @@ while episode:
     
     if nb_episode == 10000:
         episode = False
-        
+    
+    print(nb_episode)
+    
 env.close()
+
+graph_reward_per_episode(reward_list)
+
+np.save("train/q_table.npy", qtable)
+
+
+
+
     
   
