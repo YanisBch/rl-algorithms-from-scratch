@@ -1,5 +1,6 @@
 import gymnasium as gym
 import numpy as np
+import random as random
 
 # Limite translation
 
@@ -66,6 +67,25 @@ def initialize_q_table(state_space, action_space):
     """
     Qtable = np.zeros((state_space, action_space))
     return Qtable
+
+def epsilon_greedy_policy(Qtable, state, epsilon):
+    """Selects an action using an epsilon-greedy exploration-exploitation strategy.
+
+    Args:
+        Qtable (np.ndarray): The Q-table mapping states to action values.
+        state (tuple[int, ...]): The tuple of indices used to look up Q-values.
+        epsilon (float): Exploration rate between `0.0` and `1.0` (higher values
+          favor random exploration; lower values favor greedy exploitation).
+
+    Returns:
+        int: The selected action index to execute in the environment.
+    """
+    random_int = random.uniform(0,1)
+    if random_int > epsilon:
+        action = np.argmax(Qtable[state])
+    else:
+        action = env.action_space.sample()
+    return action
 
 env = gym.make('CartPole-v1', render_mode="human")
 
