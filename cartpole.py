@@ -137,71 +137,76 @@ def qtable_test(qtable):
         observation, reward, terminated, truncated, info = env.step(action)
         
         episode_over = terminated or truncated
+        
+def training():
+    env = gym.make('CartPole-v1')
+    # The CartPole environment: balance a pole on a moving cart
+    # - Simple but not trivial
+    # - Fast training
+    # - Clear success/failure criteria
+
+
+    observation, info = env.reset()
+
+    epsilon = 1
+    episode = True
+    qtable = initialize_q_table(256, 2)
+    nb_episode = 0
+    actualization = 0.99
+    alpha = 0.01
+    reward_list = []
+
+    # Training Loop
+    while episode:
+        observation, info = env.reset()
+        
+        reward = 0
+        episode_over = False
+        total_reward = 0
+        while not episode_over:
+            
+            state = tuple_to_index(transform_observation(observation, -4.8, 4.8, -3, 3, -0.418, 0.418, -3, 3, 4))
+            # Choose action random or qtable    
+            action = epsilon_greedy_policy(qtable, state, epsilon)
+            
+            observation, reward, terminated, truncated, info = env.step(action)
+            
+            # reward: +1 for each step the pole stays upright
+            if terminated:
+                target = reward
+            else:
+                target = reward + actualization * np.max(qtable[tuple_to_index(transform_observation(observation, -4.8, 4.8, -3, 3, -0.418, 0.418, -3, 3, 4))])
+            
+            
+            td_error = target - qtable[state][action]
+            qtable[state][action] += alpha * td_error
+            total_reward += reward
+            
+            episode_over = terminated or truncated
+
+        reward_list.append(total_reward)
+        
+        if epsilon > 0.05:
+            epsilon -= 1e-4
+            
+        nb_episode += 1 
+        
+        if nb_episode == 10000:
+            episode = False
+        
+        print(nb_episode)
+        
+    env.close()
+    
+    np.save("train/q_table1.npy", qtable)
+    graph_reward_per_episode(reward_list)
 
 qtable_test(np.load("train/q_table.npy"))
 
-env = gym.make('CartPole-v1')
-# The CartPole environment: balance a pole on a moving cart
-# - Simple but not trivial
-# - Fast training
-# - Clear success/failure criteria
 
 
-observation, info = env.reset()
 
-epsilon = 1
-episode = True
-qtable = initialize_q_table(256, 2)
-nb_episode = 0
-actualization = 0.99
-alpha = 0.01
-reward_list = []
 
-# Training Loop
-while episode:
-    observation, info = env.reset()
-    
-    reward = 0
-    episode_over = False
-    total_reward = 0
-    while not episode_over:
-        
-        state = tuple_to_index(transform_observation(observation, -4.8, 4.8, -3, 3, -0.418, 0.418, -3, 3, 4))
-        # Choose action random or qtable    
-        action = epsilon_greedy_policy(qtable, state, epsilon)
-        
-        observation, reward, terminated, truncated, info = env.step(action)
-        
-        # reward: +1 for each step the pole stays upright
-        if terminated:
-            target = reward
-        else:
-            target = reward + actualization * np.max(qtable[tuple_to_index(transform_observation(observation, -4.8, 4.8, -3, 3, -0.418, 0.418, -3, 3, 4))])
-        
-        
-        td_error = target - qtable[state][action]
-        qtable[state][action] += alpha * td_error
-        total_reward += reward
-        
-        episode_over = terminated or truncated
-
-    reward_list.append(total_reward)
-    
-    if epsilon > 0.05:
-        epsilon -= 1e-4
-        
-    nb_episode += 1 
-    
-    if nb_episode == 10000:
-        episode = False
-    
-    print(nb_episode)
-    
-env.close()
-
-graph_reward_per_episode(reward_list)
-
-np.save("train/q_table1.npy", qtable)
 
 
 
