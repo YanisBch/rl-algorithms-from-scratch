@@ -50,7 +50,7 @@ def transform_observation(observations,
     
     return (discrete_position, discrete_cart_velo, discrete_pole_angle, discrete_pole_velo)
 
-def tuple_to_index(observation_discrete):
+def tuple_to_index(observation_discrete, nb_interval_per_var):
     """Converts a 4D discrete state tuple into a single flat 1D index.
 
     Args:
@@ -60,7 +60,7 @@ def tuple_to_index(observation_discrete):
     Returns:
         int: A single index in the range `0` to `255.
     """
-    return np.ravel_multi_index(observation_discrete, (4,4,4,4))
+    return np.ravel_multi_index(observation_discrete, (nb_interval_per_var, nb_interval_per_var, nb_interval_per_var, nb_interval_per_var))
 
 
 def initialize_q_table(state_space, action_space):
@@ -124,13 +124,13 @@ def graph_reward_per_episode(reward_list):
     plt.tight_layout()
     plt.show()
     
-def qtable_test(qtable):
+def qtable_test(qtable, nb_interval_per_var):
     env = gym.make('CartPole-v1', render_mode="human")
     
     observation, info = env.reset()
     episode_over = False
     while not episode_over:
-        state = tuple_to_index(transform_observation(observation, -4.8, 4.8, -3, 3, -0.418, 0.418, -3, 3, 4))
+        state = tuple_to_index(transform_observation(observation, -4.8, 4.8, -3, 3, -0.418, 0.418, -2, 2, nb_interval_per_var), nb_interval_per_var)
         # Choose action random or qtable    
         action = epsilon_greedy_policy(qtable, state, 0, env)
                 
@@ -138,7 +138,7 @@ def qtable_test(qtable):
         
         episode_over = terminated or truncated
         
-def training(actualization, alpha, nb_episode):
+def training(actualization, alpha, nb_episode, nb_interval_per_var, file_name):
     env = gym.make('CartPole-v1')
     # The CartPole environment: balance a pole on a moving cart
     # - Simple but not trivial
@@ -146,7 +146,7 @@ def training(actualization, alpha, nb_episode):
     # - Clear success/failure criteria
 
     epsilon = 1
-    qtable = initialize_q_table(256, 2)
+    qtable = initialize_q_table(nb_interval_per_var**4, 2)
     reward_list = []
 
     # Training Loop
@@ -160,7 +160,7 @@ def training(actualization, alpha, nb_episode):
         total_reward = 0
         while not episode_over:
             
-            state = tuple_to_index(transform_observation(observation, -4.8, 4.8, -3, 3, -0.418, 0.418, -3, 3, 4))
+            state = tuple_to_index(transform_observation(observation, -4.8, 4.8, -3, 3, -0.418, 0.418, -2, 2, nb_interval_per_var), nb_interval_per_var)
             # Choose action random or qtable    
             action = epsilon_greedy_policy(qtable, state, epsilon, env)
             
@@ -170,7 +170,7 @@ def training(actualization, alpha, nb_episode):
             if terminated:
                 target = reward
             else:
-                target = reward + actualization * np.max(qtable[tuple_to_index(transform_observation(observation, -4.8, 4.8, -3, 3, -0.418, 0.418, -3, 3, 4))])
+                target = reward + actualization * np.max(qtable[tuple_to_index(transform_observation(observation, -4.8, 4.8, -3, 3, -0.418, 0.418, -2, 2, nb_interval_per_var), nb_interval_per_var)])
             
             
             td_error = target - qtable[state][action]
@@ -182,7 +182,7 @@ def training(actualization, alpha, nb_episode):
         reward_list.append(total_reward)
         
         if epsilon > 0.05:
-            epsilon -= 1e-4
+            epsilon -= 9.5e-4
             
         nb_episode -= 1 
         
@@ -193,12 +193,12 @@ def training(actualization, alpha, nb_episode):
         
     env.close()
     
-    np.save("train/q_table1.npy", qtable)
+    np.save("train/" + file_name + ".npy", qtable)
     graph_reward_per_episode(reward_list)
     
     
-#training(0.95, 0.01, 1000)
-qtable_test(np.load("train/q_table1.npy"))
+training(0.95, 0.05, 3000, 6, "alpha_05")
+qtable_test(np.load("train/epsilon.npy"), 6)
 
 
 
