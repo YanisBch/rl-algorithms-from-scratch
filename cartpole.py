@@ -196,8 +196,10 @@ def training(actualization, alpha, nb_episode, nb_interval_per_var, file_name):
     np.save("train/" + file_name + ".npy", qtable)
     graph_reward_per_episode(reward_list)
     
+    print("Reward mean of the 500 last episodes :" + sum(reward_list[-500:])/500)
     
-training(0.95, 0.05, 3000, 6, "alpha_05")
+    
+training(0.95, 0.05, 1000, 6, "alpha_05")
 qtable_test(np.load("train/epsilon.npy"), 6)
 
 
