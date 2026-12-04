@@ -123,13 +123,29 @@ def graph_reward_per_episode(reward_list):
     plt.legend()
     plt.tight_layout()
     plt.show()
+    
+def qtable_test(qtable):
+    env = gym.make('CartPole-v1', render_mode="human")
+    
+    observation, info = env.reset()
+    episode_over = False
+    while not episode_over:
+        state = tuple_to_index(transform_observation(observation, -4.8, 4.8, -3, 3, -0.418, 0.418, -3, 3, 4))
+        # Choose action random or qtable    
+        action = epsilon_greedy_policy(qtable, state, 0)
+                
+        observation, reward, terminated, truncated, info = env.step(action)
+        
+        episode_over = terminated or truncated
+
+qtable_test(np.load("train/q_table.npy"))
 
 env = gym.make('CartPole-v1')
-
 # The CartPole environment: balance a pole on a moving cart
 # - Simple but not trivial
 # - Fast training
 # - Clear success/failure criteria
+
 
 observation, info = env.reset()
 
@@ -185,7 +201,7 @@ env.close()
 
 graph_reward_per_episode(reward_list)
 
-np.save("train/q_table.npy", qtable)
+np.save("train/q_table1.npy", qtable)
 
 
 
