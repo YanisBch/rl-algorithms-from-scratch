@@ -4,7 +4,7 @@ import random as random
 
 # Limite translation
 
-def transform_observation(observation, 
+def transform_observation(observations, 
                           min_x, max_x, 
                           min_cart_velo, max_cart_velo,
                           min_pole_angle, max_pole_angle,
@@ -18,7 +18,7 @@ def transform_observation(observation,
     usable in a Q-table.
 
     Args:
-        observation (list | np.ndarray): A 4-element continuous state vector
+        observations (list | np.ndarray): A 4-element continuous state vector
           [cart_position, cart_velocity, pole_angle, pole_angular_velocity].
         min_x (float): Minimum bound for the cart position.
         max_x (float): Maximum bound for the cart position.
@@ -35,7 +35,6 @@ def transform_observation(observation,
         list[int]: A list of 4 integers ranging from `0` to `nb_interval - 1`,
             representing the discrete bin indices for each variable.
     """
-    observation_discrete = []
     
     # Create bin thresholds
     position_x = np.linspace(min_x, max_x, nb_interval+1)[1:-1]
@@ -43,11 +42,24 @@ def transform_observation(observation,
     pole_angle = np.linspace(min_pole_angle, max_pole_angle, nb_interval+1)[1:-1]
     pole_velocity = np.linspace(min_pole_velocity, max_pole_velocity, nb_interval+1)[1:-1]
     # Convert continuous values to discrete bin indices
-    observation_discrete.append(np.digitize(observation[0], position_x))
-    observation_discrete.append(np.digitize(observation[1], cart_velo))
-    observation_discrete.append(np.digitize(observation[2], pole_angle))
-    observation_discrete.append(np.digitize(observation[3], pole_velocity))
-    return observation_discrete
+    discrete_position = np.digitize(observations[0], position_x)
+    discrete_cart_velo = np.digitize(observations[1], cart_velo)
+    discrete_pole_angle = np.digitize(observations[2], pole_angle)
+    discrete_pole_velo = np.digitize(observations[3], pole_velocity)
+    
+    return (discrete_position, discrete_cart_velo, discrete_pole_angle, discrete_pole_velo)
+
+def tuple_to_index(observation_discrete):
+    """Converts a 4D discrete state tuple into a single flat 1D index.
+
+    Args:
+        observation_discrete (Sequence[int]): A 4-element sequence of discrete bin indices 
+        `[pos_idx, vel_idx, angle_idx, ang_vel_idx]`, where each index is in the range `0` to `3`.
+
+    Returns:
+        int: A single index in the range `0` to `255.
+    """
+    return np.ravel_multi_index(observation_discrete, (4,4,4,4))
 
 
 def initialize_q_table(state_space, action_space):
@@ -59,7 +71,7 @@ def initialize_q_table(state_space, action_space):
     Args:
         state_space (int): Total number of discrete states in the environment.
         action_space (int): Total number of possible actions the agent can
-        take.
+        take.numpy.ravel_multi_index
 
     Returns:
         np.ndarray: A 2D array of shape `(state_space, action_space)` filled
@@ -68,14 +80,14 @@ def initialize_q_table(state_space, action_space):
     Qtable = np.zeros((state_space, action_space))
     return Qtable
 
+
 def epsilon_greedy_policy(Qtable, state, epsilon):
     """Selects an action using an epsilon-greedy exploration-exploitation strategy.
 
     Args:
         Qtable (np.ndarray): The Q-table mapping states to action values.
         state (tuple[int, ...]): The tuple of indices used to look up Q-values.
-        epsilon (float): Exploration rate between `0.0` and `1.0` (higher values
-          favor random exploration; lower values favor greedy exploitation).
+        epsilon (float): Exploration rate between `0.0` and `1.0`.
 
     Returns:
         int: The selected action index to execute in the environment.
@@ -95,11 +107,6 @@ env = gym.make('CartPole-v1', render_mode="human")
 # - Clear success/failure criteria
 
 observation, info = env.reset()
-
-print(observation)
-
-transform_observation(observation, -4.8, 4.8, -5, -5, -0.418, 0.418, -20, 20, 4)
-print(transform_observation(observation, -4.8, 4.8, 0, 0, 0, 0, 0, 0, 4))
 
 episode_over = False
 total_reward = 0
