@@ -82,7 +82,7 @@ def initialize_q_table(state_space, action_space):
     return Qtable
 
 
-def epsilon_greedy_policy(Qtable, state, epsilon):
+def epsilon_greedy_policy(Qtable, state, epsilon, env):
     """Selects an action using an epsilon-greedy exploration-exploitation strategy.
 
     Args:
@@ -138,25 +138,20 @@ def qtable_test(qtable):
         
         episode_over = terminated or truncated
         
-def training():
+def training(actualization, alpha, nb_episode):
     env = gym.make('CartPole-v1')
     # The CartPole environment: balance a pole on a moving cart
     # - Simple but not trivial
     # - Fast training
     # - Clear success/failure criteria
 
-
-    observation, info = env.reset()
-
     epsilon = 1
-    episode = True
     qtable = initialize_q_table(256, 2)
-    nb_episode = 0
-    actualization = 0.99
-    alpha = 0.01
     reward_list = []
 
     # Training Loop
+    observation, info = env.reset()
+    episode = True
     while episode:
         observation, info = env.reset()
         
@@ -167,7 +162,7 @@ def training():
             
             state = tuple_to_index(transform_observation(observation, -4.8, 4.8, -3, 3, -0.418, 0.418, -3, 3, 4))
             # Choose action random or qtable    
-            action = epsilon_greedy_policy(qtable, state, epsilon)
+            action = epsilon_greedy_policy(qtable, state, epsilon, env)
             
             observation, reward, terminated, truncated, info = env.step(action)
             
@@ -189,18 +184,20 @@ def training():
         if epsilon > 0.05:
             epsilon -= 1e-4
             
-        nb_episode += 1 
+        nb_episode -= 1 
         
-        if nb_episode == 10000:
+        if nb_episode == 0:
             episode = False
         
-        print(nb_episode)
+        print("Training n°: " + str(nb_episode))
         
     env.close()
     
     np.save("train/q_table1.npy", qtable)
     graph_reward_per_episode(reward_list)
-
+    
+    
+training(0.95, 0.01, 1000)
 qtable_test(np.load("train/q_table.npy"))
 
 
