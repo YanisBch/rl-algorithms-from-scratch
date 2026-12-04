@@ -132,7 +132,7 @@ def qtable_test(qtable):
     while not episode_over:
         state = tuple_to_index(transform_observation(observation, -4.8, 4.8, -3, 3, -0.418, 0.418, -3, 3, 4))
         # Choose action random or qtable    
-        action = epsilon_greedy_policy(qtable, state, 0)
+        action = epsilon_greedy_policy(qtable, state, 0, env)
                 
         observation, reward, terminated, truncated, info = env.step(action)
         
@@ -197,8 +197,8 @@ def training(actualization, alpha, nb_episode):
     graph_reward_per_episode(reward_list)
     
     
-training(0.95, 0.01, 1000)
-qtable_test(np.load("train/q_table.npy"))
+#training(0.95, 0.01, 1000)
+qtable_test(np.load("train/q_table1.npy"))
 
 
 
