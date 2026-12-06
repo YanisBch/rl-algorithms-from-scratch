@@ -193,17 +193,56 @@ def training(actualization, alpha, nb_episode, nb_interval_per_var, file_name):
         
     env.close()
     
-    np.save("train/" + file_name + ".npy", qtable)
+    np.save("tabular_qlearning/train/" + file_name + ".npy", qtable)
     graph_reward_per_episode(reward_list)
     
     print("Reward mean of the 500 last episodes :" + str(sum(reward_list[-500:])/500))
     
+def evaluate_policy(qtable, nb_interval_per_var, n_episodes=100):
+    """Evaluates a trained Q-table policy greedily on the CartPole-v1 environment.
+
+    Runs a fixed number of evaluation episodes with exploration disabled
+    (epsilon = 0) and computes the mean cumulative reward across all episodes.
+
+    Args:
+        qtable: Trained Q-value lookup table of shape (num_states, num_actions).
+        nb_interval_per_var: Number of discretization bins used per state
+            variable when mapping continuous observations to discrete indices.
+        n_episodes: Number of evaluation episodes to run. Defaults to 100.
+
+    Returns:
+        Mean total reward achieved per episode across the evaluation run.
+    """
+    env = gym.make('CartPole-v1')
     
-#training(0.95, 0.05, 1000, 6, "alpha_05_interval_6")
-#training(0.95, 0.05, 1000, 8, "alpha_05_interval_8")
-qtable_test(np.load("train/interval_6_per_variable.npy"), 6)
+    reward_list = []
+    
+    while n_episodes != 0:
+        total_reward = 0
+        observation, info = env.reset()
+        episode_over = False
+        while not episode_over:
+            state = tuple_to_index(transform_observation(observation, -4.8, 4.8, -3, 3, -0.418, 0.418, -2, 2, nb_interval_per_var), nb_interval_per_var)
+            # Choose action random or qtable    
+            action = epsilon_greedy_policy(qtable, state, 0, env)
+                    
+            observation, reward, terminated, truncated, info = env.step(action)
+            
+            total_reward += reward
+            
+            episode_over = terminated or truncated
+            
+        reward_list.append(total_reward)
+        n_episodes -= 1
+    env.close()
+    return sum(reward_list)/len(reward_list)
 
+#training(0.95, 0.05, 10000, 6, "alpha_05_interval_6")
+#training(0.98, 0.02, 10000, 8, "actualization_098_alpha_002_interval_8")
+#training(0.98, 0.05, 10000, 10, "actualization_098_alpha_05_interval_10")
+qtable_test(np.load("tabular_qlearning/train/actualization_098_alpha_002_interval_8.npy"), 8)
 
+print("Evaluation pour alpha 0.05 et 8 interval par variable: " + str(evaluate_policy(np.load("tabular_qlearning/train/actualization_098_alpha_002_interval_8.npy"), 8, 100)))
 
 
 
