@@ -3,45 +3,36 @@ import numpy as np
 import random as random
 import matplotlib.pyplot as plt
 
-# Limite translation
+# BOUNDS = (min_x, max_x, min_cart_velo, max_cart_velo, min_pole_angle, max_pole_angle, min_pole_velocity, max_pole_velocity)
+BOUNDS = (-4.8, 4.8, -3, 3, -0.418, 0.418, -2, 2)
 
-def transform_observation(observations, 
-                          min_x, max_x, 
-                          min_cart_velo, max_cart_velo,
-                          min_pole_angle, max_pole_angle,
-                          min_pole_velocity, max_pole_velocity, nb_interval):
-    """Discretizes a continuous state from the CartPole environment for Q-Learning.
+def transform_observation(observations, BOUNDS, nb_interval):
+    """Discretizes a continuous CartPole observation into discrete bin indices.
 
-    A Q-table can only store a finite number of states. However, with
-    four continuous observation variables, there is an infinite number of possible
-    states. This function solves this issue by grouping nearby values into the
-    same bin to convert the continuous state into discrete indices
-    usable in a Q-table.
+    Maps each of the 4 continuous state variables into one of `nb_interval`
+    uniformly spaced bins defined by `bounds`, enabling finite-state lookup
+    in a tabular Q-table. Values outside the specified bounds are clipped
+    into the outermost bins (`0` or `nb_interval - 1`).
 
     Args:
-        observations (list | np.ndarray): A 4-element continuous state vector
-          [cart_position, cart_velocity, pole_angle, pole_angular_velocity].
-        min_x (float): Minimum bound for the cart position.
-        max_x (float): Maximum bound for the cart position.
-        min_cart_velo (float): Minimum bound for the cart velocity.
-        max_cart_velo (float): Maximum bound for the cart velocity.
-        min_pole_angle (float): Minimum bound for the pole angle (in radians).
-        max_pole_angle (float): Maximum bound for the pole angle (in radians).
-        min_pole_velocity (float): Minimum bound for the pole angular velocity.
-        max_pole_velocity (float): Maximum bound for the pole angular velocity.
-        nb_interval (int): Number of intervals (bins) used to discretize each
-          variable.
+        observations: 4-element continuous state vector ordered as
+            `[cart_position, cart_velocity, pole_angle, pole_angular_velocity]`.
+        bounds: 8-element sequence defining the min/max clipping ranges for
+            each variable in pairs: `(min_x, max_x, min_cart_velo,
+            max_cart_velo, min_pole_angle, max_pole_angle, min_pole_velocity,
+            max_pole_velocity)`.
+        nb_interval: Number of discrete intervals (bins) per state variable.
 
     Returns:
-        list[int]: A list of 4 integers ranging from `0` to `nb_interval - 1`,
-            representing the discrete bin indices for each variable.
+        A 4-tuple of integers `(discrete_position, discrete_cart_velo,
+        discrete_pole_angle, discrete_pole_velo)`, each in `[0, nb_interval - 1]`.
     """
     
     # Create bin thresholds
-    position_x = np.linspace(min_x, max_x, nb_interval+1)[1:-1]
-    cart_velo = np.linspace(min_cart_velo, max_cart_velo, nb_interval+1)[1:-1]
-    pole_angle = np.linspace(min_pole_angle, max_pole_angle, nb_interval+1)[1:-1]
-    pole_velocity = np.linspace(min_pole_velocity, max_pole_velocity, nb_interval+1)[1:-1]
+    position_x = np.linspace(BOUNDS[0], BOUNDS[1], nb_interval+1)[1:-1]
+    cart_velo = np.linspace(BOUNDS[2], BOUNDS[3], nb_interval+1)[1:-1]
+    pole_angle = np.linspace(BOUNDS[4], BOUNDS[5], nb_interval+1)[1:-1]
+    pole_velocity = np.linspace(BOUNDS[6], BOUNDS[7], nb_interval+1)[1:-1]
     # Convert continuous values to discrete bin indices
     discrete_position = np.digitize(observations[0], position_x)
     discrete_cart_velo = np.digitize(observations[1], cart_velo)
@@ -130,7 +121,7 @@ def qtable_test(qtable, nb_interval_per_var):
     observation, info = env.reset()
     episode_over = False
     while not episode_over:
-        state = tuple_to_index(transform_observation(observation, -4.8, 4.8, -3, 3, -0.418, 0.418, -2, 2, nb_interval_per_var), nb_interval_per_var)
+        state = tuple_to_index(transform_observation(observation, BOUNDS, nb_interval_per_var), nb_interval_per_var)
         # Choose action random or qtable    
         action = epsilon_greedy_policy(qtable, state, 0, env)
                 
@@ -160,7 +151,7 @@ def training(actualization, alpha, nb_episode, nb_interval_per_var, file_name):
         total_reward = 0
         while not episode_over:
             
-            state = tuple_to_index(transform_observation(observation, -4.8, 4.8, -3, 3, -0.418, 0.418, -2, 2, nb_interval_per_var), nb_interval_per_var)
+            state = tuple_to_index(transform_observation(observation, BOUNDS, nb_interval_per_var), nb_interval_per_var)
             # Choose action random or qtable    
             action = epsilon_greedy_policy(qtable, state, epsilon, env)
             
@@ -170,7 +161,7 @@ def training(actualization, alpha, nb_episode, nb_interval_per_var, file_name):
             if terminated:
                 target = reward
             else:
-                target = reward + actualization * np.max(qtable[tuple_to_index(transform_observation(observation, -4.8, 4.8, -3, 3, -0.418, 0.418, -2, 2, nb_interval_per_var), nb_interval_per_var)])
+                target = reward + actualization * np.max(qtable[tuple_to_index(transform_observation(observation, BOUNDS, nb_interval_per_var), nb_interval_per_var)])
             
             
             td_error = target - qtable[state][action]
@@ -222,7 +213,7 @@ def evaluate_policy(qtable, nb_interval_per_var, n_episodes=100):
         observation, info = env.reset()
         episode_over = False
         while not episode_over:
-            state = tuple_to_index(transform_observation(observation, -4.8, 4.8, -3, 3, -0.418, 0.418, -2, 2, nb_interval_per_var), nb_interval_per_var)
+            state = tuple_to_index(transform_observation(observation, BOUNDS, nb_interval_per_var), nb_interval_per_var)
             # Choose action random or qtable    
             action = epsilon_greedy_policy(qtable, state, 0, env)
                     
