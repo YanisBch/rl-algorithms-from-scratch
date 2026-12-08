@@ -91,7 +91,7 @@ def epsilon_greedy_policy(Qtable, state, epsilon, env):
         action = env.action_space.sample()
     return action
 
-def graph_reward_per_episode(reward_list):
+def graph_reward_per_episode(reward_list, moving_average):
     """Plot the cumulative reward obtained in each training episode.
 
     Args:
@@ -103,9 +103,45 @@ def graph_reward_per_episode(reward_list):
         
     """
     
-    episodes = range(1, len(reward_list) + 1)
+import matplotlib.pyplot as plt
+
+
+def graph_reward_per_episode(reward_list, moving_average, filename):
+    """Plot the cumulative reward and its 100-episode moving average, then save the figure.
+
+    Args:
+        reward_list: A sequence of numerical values where each element represents
+            the total reward for a single episode.
+        moving_average: A 1D sequence or NumPy array containing the moving average
+            values computed over a 100-episode window.
+        filename: A string specifying the file path where the rendered Matplotlib
+            figure will be saved. Defaults to "reward_per_episode.png".
+
+    Returns:
+        None. Saves the rendered Matplotlib figure directly to ``filename`` and
+        closes the plot to free memory.
+    """
+    n = len(reward_list)
+    episodes = range(1, n + 1)
+    ma_episodes = range(100, n + 1)
+
     plt.figure(figsize=(10, 5))
-    plt.plot(episodes, reward_list, label="Total Reward per Episode", color="steelblue")
+
+    plt.plot(
+        episodes,
+        reward_list,
+        label="Total Reward per Episode",
+        color="lightsteelblue",
+        linewidth=1
+    )
+
+    plt.plot(
+        ma_episodes,
+        moving_average,
+        label="Moving Average (100 episodes)",
+        color="darkblue",
+        linewidth=2
+    )
 
     plt.title("Total Reward per Episode")
     plt.xlabel("Episode")
@@ -113,7 +149,9 @@ def graph_reward_per_episode(reward_list):
     plt.grid(True, linestyle="--", alpha=0.6)
     plt.legend()
     plt.tight_layout()
-    plt.show()
+    plt.savefig(filename)
+    plt.close()
+
     
 def qtable_test(qtable, nb_interval_per_var):
     env = gym.make('CartPole-v1', render_mode="human")
@@ -128,8 +166,26 @@ def qtable_test(qtable, nb_interval_per_var):
         observation, reward, terminated, truncated, info = env.step(action)
         
         episode_over = terminated or truncated
-        
+    
+def moving_average(window, reward_list):
+    """Compute the simple moving average over a sequence of rewards.
+
+    Args:
+        window: An integer specifying the number of consecutive episodes
+            included in each averaging window.
+        reward_list: A sequence of numerical values representing the total
+            reward obtained in each episode.
+
+    Returns:
+        A 1D NumPy array of length ``len(reward_list) - window + 1`` containing
+        the moving average values computed over valid overlapping windows.
+    """
+    kernel = np.ones(window) / window
+    moving_average = np.convolve(reward_list, kernel, mode='valid')
+    return moving_average
+
 def training(actualization, alpha, nb_episode, nb_interval_per_var, file_name):
+
     env = gym.make('CartPole-v1')
     # The CartPole environment: balance a pole on a moving cart
     # - Simple but not trivial
@@ -184,8 +240,9 @@ def training(actualization, alpha, nb_episode, nb_interval_per_var, file_name):
         
     env.close()
     
+    moving_average_calc = moving_average(100, reward_list)
     np.save("tabular_qlearning/train/" + file_name + ".npy", qtable)
-    graph_reward_per_episode(reward_list)
+    graph_reward_per_episode(reward_list, moving_average_calc, filename=file_name)
     
     print("Reward mean of the 500 last episodes :" + str(sum(reward_list[-500:])/500))
     
@@ -228,13 +285,13 @@ def evaluate_policy(qtable, nb_interval_per_var, n_episodes=100):
     env.close()
     return sum(reward_list)/len(reward_list)
 
-#training(0.95, 0.05, 10000, 6, "alpha_05_interval_6")
+#training(0.95, 0.05, 1000, 6, "alpha_05_interval_6")
 #training(0.98, 0.02, 10000, 8, "actualization_098_alpha_002_interval_8")
-#training(0.98, 0.05, 10000, 10, "actualization_098_alpha_05_interval_10")
-qtable_test(np.load("tabular_qlearning/train/actualization_098_alpha_002_interval_8.npy"), 8)
+training(0.98, 0.05, 10000, 10, "actualization_098_alpha_05_interval_10")
+#qtable_test(np.load("tabular_qlearning/train/actualization_098_alpha_002_interval_8.npy"), 8)
 
-print("Evaluation pour alpha 0.05 et 8 interval par variable: " + str(evaluate_policy(np.load("tabular_qlearning/train/actualization_098_alpha_002_interval_8.npy"), 8, 100)))
-
+#print("Evaluation pour alpha 0.05 et 8 interval par variable: " + str(evaluate_policy(np.load("tabular_qlearning/train/actualization_098_alpha_002_interval_8.npy"), 8, 100)))
+#print("Evaluation pour alpha 0.05 et 6 interval par variable: " + str(evaluate_policy(np.load("tabular_qlearning/train/alpha_05_interval_6.npy"), 6, 100)))
 
 
 
