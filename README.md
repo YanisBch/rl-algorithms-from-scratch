@@ -1,26 +1,26 @@
 # rl-algorithms-from-scratch
 
-Implémentations pédagogiques d'algorithmes d'apprentissage par renforcement, écrites sans bibliothèque de RL, avec NumPy puis PyTorch. Le but est de comprendre chaque algorithme en le codant soi-même, puis de le mesurer sur des environnements Gymnasium avec un protocole commun.
+Educational implementations of reinforcement learning algorithms, written without an RL library, with NumPy and then PyTorch. The goal is to understand each algorithm by coding it yourself, then to measure it on Gymnasium environments with a common protocol.
 
-## Sommaire
+## Table of contents
 
 - [Installation](#installation)
-- [Méthodologie d'évaluation](#methodologie-devaluation)
-- [Algorithmes](#algorithmes)
-  - [Programmation dynamique](#programmation-dynamique)
+- [Evaluation methodology](#evaluation-methodology)
+- [Algorithms](#algorithms)
+  - [Dynamic programming](#dynamic-programming)
   - [Monte Carlo](#monte-carlo)
-  - [Q-learning tabulaire](#q-learning-tabulaire)
+  - [Tabular Q-learning](#tabular-q-learning)
   - [SARSA](#sarsa)
   - [DQN](#dqn)
-  - [REINFORCE, A2C et PPO](#reinforce-a2c-et-ppo)
-  - [TD3 et SAC](#td3-et-sac)
-- [Structure du dépôt](#structure-du-depot)
-- [Références](#references)
+  - [REINFORCE, A2C and PPO](#reinforce-a2c-and-ppo)
+  - [TD3 and SAC](#td3-and-sac)
+- [Repository structure](#repository-structure)
+- [References](#references)
 
 <a id="installation"></a>
 ## Installation
 
-Python 3.10 ou plus récent est recommandé.
+Python 3.10 or newer is recommended.
 
 ```bash
 python -m venv .venv
@@ -28,93 +28,100 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Les versions sont figées dans `requirements.txt` (gymnasium 1.4.0, numpy 2.5.5).
+Versions are pinned in `requirements.txt` (gymnasium 1.4.0, numpy 2.5.5).
 
-<a id="methodologie-devaluation"></a>
-## Méthodologie d'évaluation
+<a id="evaluation-methodology"></a>
+## Evaluation methodology
 
-Chaque algorithme est mesuré de la même façon, pour que les résultats soient comparables :
+Every algorithm is measured the same way, so that results are comparable:
 
-- **Évaluation gloutonne** : après l'entraînement, la politique est jouée avec ε = 0, sans apprentissage, sur 100 épisodes. La moyenne de ces épisodes est la mesure principale.
-- **Plusieurs graines** : chaque configuration est entraînée avec plusieurs graines aléatoires indépendantes. Le résultat est donné en moyenne ± écart-type sur ces entraînements.
-- **Seuil de réussite** : sur CartPole-v1, une moyenne supérieure ou égale à 475 sur 100 épisodes d'évaluation.
-- **Courbes** : la récompense brute par épisode est tracée en fond, et la moyenne glissante sur 100 épisodes en courbe principale, car la valeur brute est très bruitée.
+- **Greedy evaluation**: after training, the policy is played with ε = 0, without learning, over 100 episodes. The mean of these episodes is the main measure.
+- **Several seeds**: each configuration is trained with several independent random seeds. The result is reported as mean ± standard deviation across these training runs.
+- **Success threshold**: on CartPole-v1, a mean greater than or equal to 475 over 100 evaluation episodes.
+- **Curves**: the raw reward per episode is plotted in the background, and the 100-episode moving average as the main curve, because the raw value is very noisy.
 
-<a id="algorithmes"></a>
-## Algorithmes
+<a id="algorithms"></a>
+## Algorithms
 
-Chaque algorithme a son propre dossier et son README, qui contient son utilisation, ses résultats et ses limites.
+Each algorithm has its own folder and README, which contains its usage, results and limits.
 
-<a id="programmation-dynamique"></a>
-### Programmation dynamique
+<a id="dynamic-programming"></a>
+### Dynamic programming
 
-Évaluation de politique, itération de politique et itération de valeur, avec un modèle connu de l'environnement.
-Environnements prévus : GridWorld, FrozenLake.
-Statut : à faire.
+Policy evaluation, policy iteration and value iteration, with a known model of the environment.
+Planned environments: GridWorld, FrozenLake.
+Status: to do.
 
 <a id="monte-carlo"></a>
 ### Monte Carlo
 
-Prédiction et contrôle Monte Carlo avec ε-greedy, à partir d'épisodes complets.
-Environnement prévu : Blackjack.
-Statut : à faire.
+Monte Carlo prediction and control with ε-greedy, from complete episodes.
+Planned environment: Blackjack.
+Status: to do.
 
-<a id="q-learning-tabulaire"></a>
-### Q-learning tabulaire
+<a id="tabular-q-learning"></a>
+### Tabular Q-learning
 
-Apprentissage par différence temporelle hors politique, avec une table Q et des observations continues discrétisées.
-Environnement : CartPole-v1.
-Statut : en cours. Voir [`tabular_qlearning/README.md`](tabular_qlearning/README.md).
+Off-policy temporal-difference learning with a Q-table and discretized continuous observations.
+Environment: CartPole-v1.
+Status: in progress. See [`tabular_qlearning/README.md`](tabular_qlearning/README.md).
 
 <a id="sarsa"></a>
 ### SARSA
 
-Variante sur politique du Q-learning : la mise à jour utilise l'action réellement choisie au tour suivant.
-Environnements prévus : CliffWalking, Taxi.
-Statut : à faire.
+On-policy variant of Q-learning: the update uses the action actually chosen at the next step.
+Planned environments: CliffWalking, Taxi.
+Status: to do.
 
 <a id="dqn"></a>
 ### DQN
 
-Q-learning avec un réseau de neurones à la place de la table, un replay buffer et un target network.
-Environnements prévus : CartPole-v1, LunarLander.
-Statut : à faire.
+Q-learning with a neural network instead of a table, a replay buffer and a target network.
+Planned environments: CartPole-v1, LunarLander.
+Status: to do.
 
-<a id="reinforce-a2c-et-ppo"></a>
-### REINFORCE, A2C et PPO
+<a id="reinforce-a2c-and-ppo"></a>
+### REINFORCE, A2C and PPO
 
-Méthodes de gradient de politique, puis acteur-critique, puis PPO avec ratio clippé.
-Environnements prévus : CartPole-v1, LunarLander.
-Statut : à faire.
+Policy gradient methods, then actor-critic, then PPO with a clipped ratio.
+Planned environments: CartPole-v1, LunarLander.
+Status: to do.
 
-<a id="td3-et-sac"></a>
-### TD3 et SAC
+<a id="td3-and-sac"></a>
+### TD3 and SAC
 
-Contrôle continu avec double critique pour TD3, et régularisation par l'entropie pour SAC.
-Environnement prévu : Pendulum.
-Statut : à faire.
+Continuous control with a double critic for TD3, and entropy regularization for SAC.
+Planned environment: Pendulum.
+Status: to do.
 
-<a id="structure-du-depot"></a>
-## Structure du dépôt
+<a id="repository-structure"></a>
+## Repository structure
 
 ```
 .
+├── common/
+│   ├── evaluation.py    # greedy evaluation and policy visualization
+│   ├── plotting.py      # moving average and reward curve
+│   ├── policies.py      # ε-greedy policy
+│   └── seeding.py       # seeds for random, NumPy and the environment
 ├── tabular_qlearning/
-│   ├── README.md        # résultats, limites et utilisation du Q-learning
-│   ├── cartpole.py      # entraînement, évaluation et tracé
-│   └── train/           # tables Q sauvegardées (.npy)
+│   ├── README.md        # Q-learning results, limits and usage
+│   ├── discretization.py # bounds, discretization and Q-table initialization
+│   ├── qlearning.py     # table update and training loop
+│   ├── run.py           # entry point: training and evaluation calls
+│   └── train/           # saved Q-tables (.npy)
 ├── requirements.txt
 └── README.md
 ```
 
 <a id="references"></a>
-## Références
+## References
 
-- Sutton & Barto, *Reinforcement Learning: An Introduction* (2e édition, 2018)
-- [Documentation Gymnasium](https://gymnasium.farama.org)
+- Sutton & Barto, *Reinforcement Learning: An Introduction* (2nd edition, 2018)
+- [Gymnasium documentation](https://gymnasium.farama.org)
 - [OpenAI Spinning Up](https://spinningup.openai.com)
 - [CleanRL](https://github.com/vwxyzjn/cleanrl)
 
-## Licence
+## License
 
-À compléter.
+To be completed.
