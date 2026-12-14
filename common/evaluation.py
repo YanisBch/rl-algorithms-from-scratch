@@ -4,6 +4,8 @@ from common.policies import epsilon_greedy_policy
 from tabular_qlearning.discretization import BOUNDS, transform_observation, tuple_to_index
 from common.seeding import set_seed
 from numpy import std
+import torch
+import torch.nn as nn
 
 
 def qtable_test(qtable, nb_interval_per_var):
@@ -19,8 +21,28 @@ def qtable_test(qtable, nb_interval_per_var):
         observation, reward, terminated, truncated, info = env.step(action)
         
         episode_over = terminated or truncated
-
-
+        
+def qnetwork_test(qnetwork, network_weight):
+    env = gym.make("LunarLander-v3", continuous=False, gravity=-10.0, enable_wind=False, wind_power=15.0, turbulence_power=1.5, render_mode="human")
+    observation, info = env.reset()
+    
+    state_dict = torch.load(network_weight)
+    qnetwork.load_state_dict(state_dict)
+    qnetwork.eval()
+        
+    episode_over = False
+    while not episode_over:
+        # Choose action random or qtable
+        with torch.no_grad():    
+            action = torch.max(qnetwork(torch.FloatTensor(observation)), dim=0).indices.item()
+                
+        observation, reward, terminated, truncated, info = env.step(action)
+        
+        episode_over = terminated or truncated
+        
+    env.close()
+    
+        
 def evaluate_policy(qtable, nb_interval_per_var, seed, n_episodes=100):
     """Evaluates a trained Q-table policy greedily on the CartPole-v1 environment.
 
@@ -65,3 +87,15 @@ def evaluate_policy(qtable, nb_interval_per_var, seed, n_episodes=100):
     metrics = {'seed': seed, 'mean_reward': sum(reward_list)/len(reward_list), 'std_reward': float(std(reward_list)),
                'min_reward': min(reward_list), 'max_reward': max(reward_list), 'success_rate': reward_list.count(500) / len(reward_list)}
     return metrics
+
+
+qnetwork = nn.Sequential(
+    nn.Linear(8, 64),
+    nn.ReLU(),
+    nn.Linear(64, 64),
+    nn.ReLU(),
+    nn.Linear(64, 4)
+)
+
+weight = "dqn_lunar_best.pt"
+qnetwork_test(qnetwork, weight)
