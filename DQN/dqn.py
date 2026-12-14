@@ -6,8 +6,9 @@ from common.policies import epsilon_greedy_policy
 import copy
 from collections import deque
 import random
+from common.plotting import moving_average, graph_reward_per_episode
 
-N = 1000
+N = 100000
 
 # Initialize qnetwork
 qnetwork = nn.Sequential(
@@ -25,9 +26,9 @@ optimizer = optim.Adam(qnetwork.parameters(), lr=0.001)
 target_network = copy.deepcopy(qnetwork)
 
 # Initialize buffer
-replay_buffer = deque(max_len=N)
+replay_buffer = deque(maxlen=N)
 
-env = gym.make("LunarLander-v3", continuous=False, gravity=-10.0, enable_wind=False, wind_power=15.0, turbulence_power=1.5, render_mode="human")
+env = gym.make("LunarLander-v3", continuous=False, gravity=-10.0, enable_wind=False, wind_power=15.0, turbulence_power=1.5, render_mode=None)
 observation, info = env.reset()
 
 state_tensor = torch.FloatTensor(observation)
@@ -36,6 +37,7 @@ epsilon = 1
 gamma = 0.98
 reward_list = []
 step = 0
+nb_episode = 1000
 
 # Training Loop
 episode = True
@@ -43,7 +45,9 @@ while episode:
 
     observation_prime, info = env.reset()
     
-    episode_over = True
+    episode_over = False
+    
+    total_reward = 0
     
     while not episode_over:
         
@@ -55,9 +59,14 @@ while episode:
             action = env.action_space.sample()
             
             observation_prime, reward, terminated, truncated, info = env.step(action)
-            replay_buffer.append((observation, action, reward,  observation_prime))
+            replay_buffer.append((observation, action, reward,  observation_prime, terminated))
         else:
-            action = env.action_space.sample()
+            random_int = random.uniform(0,1)
+            if random_int > epsilon:
+                with torch.no_grad():
+                    action = torch.max(qnetwork(torch.FloatTensor(observation)), dim=0).indices.item()
+            else:
+                action = env.action_space.sample()
                         
             observation_prime, reward, terminated, truncated, info = env.step(action)
             replay_buffer.append((observation, action, reward,  observation_prime, terminated))
@@ -90,17 +99,27 @@ while episode:
                 loss = criterion(q_sa, y)
                 loss.backward()
                 optimizer.step()
-                
-            
-            
+        
+        if step % 1000 == 0:
+            target_network.load_state_dict(qnetwork.state_dict())
+        
+        if epsilon > 0.05:      
+            epsilon -= 9.5e-6
+        
+        total_reward += reward
+        
         episode_over = terminated or truncated
 
-        nb_episode -= 1 
+    reward_list.append(total_reward)
+    nb_episode -= 1 
         
-        if nb_episode == 0:
-            episode = False
+    if nb_episode == 0:
+        episode = False
         
-        print("Training n°: " + str(nb_episode))
+    print(f"Training n°: {nb_episode}, Total Reward: {total_reward}, Epsilon: {epsilon}")
+
+mv_average = moving_average(10, reward_list)
+graph_reward_per_episode(reward_list, mv_average, 10,"test_DQN")
         
-    env.close()
+env.close()
 
