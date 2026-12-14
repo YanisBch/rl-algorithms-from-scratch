@@ -8,36 +8,45 @@ from collections import deque
 import random
 from common.plotting import moving_average, graph_reward_per_episode
 
-N = 100000
+BUFFER_SIZE = 100000
+NB_EPISODES = 500
+LR = 0.001
+GAMMA = 0.99
+WARMUP = 1000
+HIDDEN_SIZE = 64
+RENDER_MODE = None
+BATCH_SIZE = 64
+TRAIN_FREQ = 5
+TARGET_UPDATE_FREQ = 1000
+SAVE_PATH = "dqn_lunar_best.pt"
 
 # Initialize qnetwork
 qnetwork = nn.Sequential(
-    nn.Linear(8, 16),
+    nn.Linear(8, HIDDEN_SIZE),
     nn.ReLU(),
-    nn.Linear(16, 16),
+    nn.Linear(HIDDEN_SIZE, HIDDEN_SIZE),
     nn.ReLU(),
-    nn.Linear(16, 4)
+    nn.Linear(HIDDEN_SIZE, 4)
 )
 
 criterion = nn.HuberLoss(reduction='mean', delta=1.0)
-optimizer = optim.Adam(qnetwork.parameters(), lr=0.001)
+optimizer = optim.Adam(qnetwork.parameters(), lr=LR)
 
 # Initialize target network
 target_network = copy.deepcopy(qnetwork)
 
 # Initialize buffer
-replay_buffer = deque(maxlen=N)
+replay_buffer = deque(maxlen=BUFFER_SIZE)
 
-env = gym.make("LunarLander-v3", continuous=False, gravity=-10.0, enable_wind=False, wind_power=15.0, turbulence_power=1.5, render_mode=None)
+env = gym.make("LunarLander-v3", continuous=False, gravity=-10.0, enable_wind=False, wind_power=15.0, turbulence_power=1.5, render_mode=RENDER_MODE)
 observation, info = env.reset()
 
 state_tensor = torch.FloatTensor(observation)
         
 epsilon = 1
-gamma = 0.98
 reward_list = []
 step = 0
-nb_episode = 1000
+
 
 # Training Loop
 episode = True
@@ -55,7 +64,7 @@ while episode:
         
         observation = observation_prime
         
-        if len(replay_buffer) < 1000:
+        if len(replay_buffer) < WARMUP:
             action = env.action_space.sample()
             
             observation_prime, reward, terminated, truncated, info = env.step(action)
@@ -72,8 +81,8 @@ while episode:
             replay_buffer.append((observation, action, reward,  observation_prime, terminated))
             
             # Trainning
-            if step % 5 == 0:
-                batch = random.sample(replay_buffer, 64)
+            if step % TRAIN_FREQ == 0:
+                batch = random.sample(replay_buffer, BATCH_SIZE)
                 
                 batch_obs, batch_action, batch_reward,  batch_obs_prime, batch_terminated = zip(*batch)
                 
@@ -88,7 +97,7 @@ while episode:
                 with torch.no_grad():
                     q_prime = target_network(tensor_batch_obs_prime)
                     max_prime = torch.max(q_prime, dim=1).values
-                    y = tensor_batch_reward + gamma * max_prime * (1 - tensor_batch_terminated)
+                    y = tensor_batch_reward + GAMMA * max_prime * (1 - tensor_batch_terminated)
                 
                 # Compute prediction
                 q_all = qnetwork(tensor_batch_obs)
@@ -100,7 +109,7 @@ while episode:
                 loss.backward()
                 optimizer.step()
         
-        if step % 1000 == 0:
+        if step % TARGET_UPDATE_FREQ == 0:
             target_network.load_state_dict(qnetwork.state_dict())
         
         if epsilon > 0.05:      
@@ -111,12 +120,12 @@ while episode:
         episode_over = terminated or truncated
 
     reward_list.append(total_reward)
-    nb_episode -= 1 
+    NB_EPISODES -= 1 
         
-    if nb_episode == 0:
+    if NB_EPISODES == 0:
         episode = False
         
-    print(f"Training n°: {nb_episode}, Total Reward: {total_reward}, Epsilon: {epsilon}")
+    print(f"Training n°: {NB_EPISODES}, Total Reward: {total_reward}, Epsilon: {epsilon}")
 
 mv_average = moving_average(10, reward_list)
 graph_reward_per_episode(reward_list, mv_average, 10,"test_DQN")
