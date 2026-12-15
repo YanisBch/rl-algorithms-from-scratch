@@ -90,4 +90,4 @@ Status: in progress. The training loop is written in [`DQN/dqn.py`](DQN/dqn.py);
 
 ## License
 
-To be completed.
+This project is released under the [MIT License](LICENSE).
