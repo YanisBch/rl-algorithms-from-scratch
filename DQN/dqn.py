@@ -8,9 +8,10 @@ from collections import deque
 import random
 from common.plotting import moving_average, graph_reward_per_episode
 import numpy as np
+from DQN.replay_buffer import ReplayBuffer
 
 BUFFER_SIZE = 100000
-NB_EPISODES = 1500
+NB_EPISODES = 100
 LR = 0.001
 GAMMA = 0.99
 WARMUP = 1000
@@ -37,7 +38,7 @@ optimizer = optim.Adam(qnetwork.parameters(), lr=LR)
 target_network = copy.deepcopy(qnetwork)
 
 # Initialize buffer
-replay_buffer = deque(maxlen=BUFFER_SIZE)
+replay_buffer = ReplayBuffer(BUFFER_SIZE)
 
 env = gym.make("LunarLander-v3", continuous=False, gravity=-10.0, enable_wind=False, wind_power=15.0, turbulence_power=1.5, render_mode=RENDER_MODE)
 observation, info = env.reset()
@@ -71,7 +72,7 @@ while episode:
             action = env.action_space.sample()
             
             observation_prime, reward, terminated, truncated, info = env.step(action)
-            replay_buffer.append((observation, action, reward,  observation_prime, terminated))
+            replay_buffer.add((observation, action, reward,  observation_prime, terminated))
         else:
             random_int = random.uniform(0,1)
             if random_int > epsilon:
@@ -81,11 +82,11 @@ while episode:
                 action = env.action_space.sample()
                         
             observation_prime, reward, terminated, truncated, info = env.step(action)
-            replay_buffer.append((observation, action, reward,  observation_prime, terminated))
+            replay_buffer.add((observation, action, reward,  observation_prime, terminated))
             
             # Trainning
             if step % TRAIN_FREQ == 0:
-                batch = random.sample(replay_buffer, BATCH_SIZE)
+                batch = replay_buffer.sample(BATCH_SIZE)
                 
                 batch_obs, batch_action, batch_reward,  batch_obs_prime, batch_terminated = zip(*batch)
                 
