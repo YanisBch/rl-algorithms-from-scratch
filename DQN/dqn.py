@@ -7,9 +7,10 @@ import copy
 from collections import deque
 import random
 from common.plotting import moving_average, graph_reward_per_episode
+import numpy as np
 
 BUFFER_SIZE = 100000
-NB_EPISODES = 500
+NB_EPISODES = 1500
 LR = 0.001
 GAMMA = 0.99
 WARMUP = 1000
@@ -18,7 +19,7 @@ RENDER_MODE = None
 BATCH_SIZE = 64
 TRAIN_FREQ = 5
 TARGET_UPDATE_FREQ = 1000
-SAVE_PATH = "dqn_lunar_best.pt"
+SAVE_PATH = "dqn_lunar_best_1.pt"
 
 # Initialize qnetwork
 qnetwork = nn.Sequential(
@@ -46,6 +47,8 @@ state_tensor = torch.FloatTensor(observation)
 epsilon = 1
 reward_list = []
 step = 0
+best_moving_average = -100000
+nb_episodes = NB_EPISODES
 
 
 # Training Loop
@@ -118,14 +121,22 @@ while episode:
         total_reward += reward
         
         episode_over = terminated or truncated
+        
+    if nb_episodes < NB_EPISODES - 100:
+        temp_moving_average = np.mean(reward_list[-100:])
+        if temp_moving_average > best_moving_average:
+            best_moving_average = temp_moving_average
+            torch.save(qnetwork.state_dict(), SAVE_PATH)
+            print(f'New best moving average: {best_moving_average}')
 
     reward_list.append(total_reward)
-    NB_EPISODES -= 1 
+    nb_episodes -= 1 
         
-    if NB_EPISODES == 0:
+    if nb_episodes == 0:
         episode = False
-        
-    print(f"Training n°: {NB_EPISODES}, Total Reward: {total_reward}, Epsilon: {epsilon}")
+
+    if nb_episodes % 25 == 0:
+        print(f"Training n°: {nb_episodes}, Total Reward: {total_reward}, Epsilon: {epsilon}")
 
 mv_average = moving_average(10, reward_list)
 graph_reward_per_episode(reward_list, mv_average, 10,"test_DQN")
