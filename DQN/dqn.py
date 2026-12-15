@@ -4,11 +4,11 @@ import torch.nn as nn
 import torch.optim as optim
 from common.policies import epsilon_greedy_policy
 import copy
-from collections import deque
 import random
 from common.plotting import moving_average, graph_reward_per_episode
 import numpy as np
 from DQN.replay_buffer import ReplayBuffer
+from DQN.network import QNetwork
 
 BUFFER_SIZE = 100000
 NB_EPISODES = 100
@@ -23,13 +23,7 @@ TARGET_UPDATE_FREQ = 1000
 SAVE_PATH = "dqn_lunar_best_1.pt"
 
 # Initialize qnetwork
-qnetwork = nn.Sequential(
-    nn.Linear(8, HIDDEN_SIZE),
-    nn.ReLU(),
-    nn.Linear(HIDDEN_SIZE, HIDDEN_SIZE),
-    nn.ReLU(),
-    nn.Linear(HIDDEN_SIZE, 4)
-)
+qnetwork = QNetwork(64, 8, 4)
 
 criterion = nn.HuberLoss(reduction='mean', delta=1.0)
 optimizer = optim.Adam(qnetwork.parameters(), lr=LR)
