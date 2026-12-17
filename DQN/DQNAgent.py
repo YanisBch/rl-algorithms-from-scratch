@@ -1,3 +1,7 @@
+import random
+
+import numpy as np
+import torch
 from torch import optim
 
 from network import QNetwork
@@ -22,4 +26,13 @@ class DQNAgent:
 
         self.optimizer = optim.Adam(self.policy_net.parameters(), lr=lr)
 
+    def select_action(self, state):
+        rand = random.random()
+        if self.epsilon > rand:
+            return random.randrange(self.action_dim)
+        else:
+            tensor_state = torch.FloatTensor(state).unsqueeze(0)
+            with torch.no_grad():
+                values = self.policy_net(tensor_state)
+                return torch.argmax(values, dim=1).item()
 #agent = DQNAgent(8, 4, 5e-4, 0.99, 1.0, 0.05, 0.995, 128, 100000, 64)
