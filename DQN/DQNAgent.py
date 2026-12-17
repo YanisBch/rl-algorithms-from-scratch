@@ -5,9 +5,8 @@ import torch
 from torch import optim
 import torch.nn.functional as F
 
-from DQN.dqn import epsilon
-from network import QNetwork
-from replay_buffer import ReplayBuffer
+from DQN.network import QNetwork
+from DQN.replay_buffer import ReplayBuffer
 
 class DQNAgent:
 
