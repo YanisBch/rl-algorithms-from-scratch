@@ -35,4 +35,9 @@ class DQNAgent:
             with torch.no_grad():
                 values = self.policy_net(tensor_state)
                 return torch.argmax(values, dim=1).item()
+
+    def store(self, state, action, reward, next_state, terminated):
+        self.replay_buffer.add((state, action, reward, next_state, terminated))
+
+
 #agent = DQNAgent(8, 4, 5e-4, 0.99, 1.0, 0.05, 0.995, 128, 100000, 64)
