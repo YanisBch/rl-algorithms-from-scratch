@@ -4,6 +4,7 @@ import numpy as np
 import torch
 from torch import optim
 import torch.nn.functional as F
+from torch.distributed.checkpoint import load_state_dict
 
 from DQN.network import QNetwork
 from DQN.replay_buffer import ReplayBuffer
@@ -29,9 +30,9 @@ class DQNAgent:
 
         self.optimizer = optim.Adam(self.policy_net.parameters(), lr=lr)
 
-    def select_action(self, state):
+    def select_action(self, state, greedy=False):
         rand = random.random()
-        if self.epsilon > rand:
+        if self.epsilon > rand and not greedy:
             return random.randrange(self.action_dim)
         else:
             tensor_state = torch.FloatTensor(state).unsqueeze(0)
@@ -76,5 +77,13 @@ class DQNAgent:
     def decay_epsilon(self):
         if self.epsilon > self.epsilon_end:
             self.epsilon = self.epsilon * self.epsilon_decay
+
+    def save(self, path):
+        torch.save(self.policy_net.state_dict(), path)
+
+    def load(self, path):
+        weights = torch.load(path)
+        self.policy_net.load_state_dict(weights)
+        self.target_net.load_state_dict(weights)
 
 #agent = DQNAgent(8, 4, 5e-4, 0.99, 1.0, 0.05, 0.995, 128, 100000, 64)
