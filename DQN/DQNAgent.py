@@ -5,6 +5,7 @@ import torch
 from torch import optim
 import torch.nn.functional as F
 
+from DQN.dqn import epsilon
 from network import QNetwork
 from replay_buffer import ReplayBuffer
 
@@ -73,6 +74,8 @@ class DQNAgent:
         if steps % self.update_frequency == 0:
             self.target_net.load_state_dict(self.policy_net.state_dict())
 
-
+    def decay_epsilon(self):
+        if self.epsilon > self.epsilon_end:
+            self.epsilon = self.epsilon * self.epsilon_decay
 
 #agent = DQNAgent(8, 4, 5e-4, 0.99, 1.0, 0.05, 0.995, 128, 100000, 64)
