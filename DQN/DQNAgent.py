@@ -10,9 +10,10 @@ from replay_buffer import ReplayBuffer
 
 class DQNAgent:
 
-    def __init__(self, state_dim, action_dim, lr, gamma, epsilon_start, epsilon_end, epsilon_decay, hidden_size, buffer_size, batch_size, warmup):
+    def __init__(self, state_dim, action_dim, lr, gamma, epsilon_start, epsilon_end, epsilon_decay, hidden_size, buffer_size, batch_size, warmup, update_frequency):
         self.action_dim = action_dim
         self.warmup = warmup
+        self.update_frequency = update_frequency
 
         self.policy_net = QNetwork(hidden_size ,state_dim, action_dim)
         self.target_net = QNetwork(hidden_size ,state_dim, action_dim)
@@ -67,5 +68,11 @@ class DQNAgent:
             loss = F.huber_loss(q, y)
             loss.backward()
             self.optimizer.step()
+
+    def update_target(self, steps):
+        if steps % self.update_frequency == 0:
+            self.target_net.load_state_dict(self.policy_net.state_dict())
+
+
 
 #agent = DQNAgent(8, 4, 5e-4, 0.99, 1.0, 0.05, 0.995, 128, 100000, 64)
