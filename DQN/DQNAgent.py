@@ -3,14 +3,16 @@ import random
 import numpy as np
 import torch
 from torch import optim
+import torch.nn.functional as F
 
 from network import QNetwork
 from replay_buffer import ReplayBuffer
 
 class DQNAgent:
 
-    def __init__(self, state_dim, action_dim, lr, gamma, epsilon_start, epsilon_end, epsilon_decay, hidden_size, buffer_size, batch_size):
+    def __init__(self, state_dim, action_dim, lr, gamma, epsilon_start, epsilon_end, epsilon_decay, hidden_size, buffer_size, batch_size, warmup):
         self.action_dim = action_dim
+        self.warmup = warmup
 
         self.policy_net = QNetwork(hidden_size ,state_dim, action_dim)
         self.target_net = QNetwork(hidden_size ,state_dim, action_dim)
@@ -39,5 +41,31 @@ class DQNAgent:
     def store(self, state, action, reward, next_state, terminated):
         self.replay_buffer.add((state, action, reward, next_state, terminated))
 
+    def learn(self):
+
+        if self.warmup <= len(self.replay_buffer):
+            batch = self.replay_buffer.sample(self.batch_size)
+
+            batch_obs, batch_action, batch_reward, batch_obs_prime, batch_terminated = zip(
+                *batch)
+
+            tensor_batch_obs = torch.FloatTensor(batch_obs)
+            tensor_batch_obs_prime = torch.FloatTensor(batch_obs_prime)
+            tensor_batch_action = torch.LongTensor(batch_action)
+            tensor_batch_reward = torch.FloatTensor(batch_reward)
+            tensor_batch_terminated = torch.FloatTensor(batch_terminated)
+
+            with torch.no_grad():
+                q_prime = self.target_net(tensor_batch_obs_prime)
+                max_prime = torch.max(q_prime, dim=1).values
+                y = tensor_batch_reward + self.gamma * max_prime * (1 - tensor_batch_terminated)
+
+            q = self.policy_net(tensor_batch_obs)
+            q = q.gather(1, tensor_batch_action.unsqueeze(1)).squeeze(1)
+
+            self.optimizer.zero_grad()
+            loss = F.huber_loss(q, y)
+            loss.backward()
+            self.optimizer.step()
 
 #agent = DQNAgent(8, 4, 5e-4, 0.99, 1.0, 0.05, 0.995, 128, 100000, 64)
