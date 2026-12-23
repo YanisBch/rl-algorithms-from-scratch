@@ -42,6 +42,7 @@ while episode:
     if nb_episodes == 0:
         episode = False
 
+    # Compute discounted reward
     gamma = 0.99
     g = 0
     returns = []
@@ -49,5 +50,11 @@ while episode:
         g = reward_list[i] + gamma * g
         returns.append(g)
     returns.reverse()
+
+    # Policy loss
+    log_prob_tensor = torch.stack(log_prob)
+    returns = torch.FloatTensor(returns)
+    score_function = log_prob_tensor * returns
+    loss = torch.sum(score_function)
 
 env.close()
