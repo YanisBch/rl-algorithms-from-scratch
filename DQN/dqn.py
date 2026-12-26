@@ -1,5 +1,4 @@
 import gymnasium as gym
-import torch
 from common.plotting import moving_average, graph_reward_per_episode
 import numpy as np
 
@@ -58,7 +57,7 @@ while episode:
         temp_moving_average = np.mean(reward_list[-100:])
         if temp_moving_average > best_moving_average:
             best_moving_average = temp_moving_average
-            torch.save(agent.policy_net.state_dict(), SAVE_PATH)
+            agent.save(SAVE_PATH)
             print(f'New best moving average: {best_moving_average}')
 
     agent.decay_epsilon()
