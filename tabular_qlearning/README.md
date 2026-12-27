@@ -2,7 +2,7 @@
 
 Off-policy temporal-difference learning with a Q-table. The four continuous observations of CartPole-v1 are split into intervals, then converted into a row number of the table.
 
-Back to the [main README](../README.md) for the common methodology.
+Back to the [main README](../README.md).
 
 ## Usage
 

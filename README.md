@@ -5,7 +5,6 @@ Educational implementations of reinforcement learning algorithms, written withou
 ## Table of contents
 
 - [Installation](#installation)
-- [Evaluation methodology](#evaluation-methodology)
 - [Algorithms](#algorithms)
   - [Tabular Q-learning](#tabular-q-learning)
   - [DQN](#dqn)
@@ -28,16 +27,6 @@ Versions are pinned in `requirements.txt` (gymnasium 1.4.0, numpy 2.5.5). The pl
 ```bash
 pip install matplotlib torch "gymnasium[box2d]==1.4.0"
 ```
-
-<a id="evaluation-methodology"></a>
-## Evaluation methodology
-
-Both algorithms follow the same protocol, so that results are comparable. It is applied to Q-learning so far, and DQN will follow:
-
-- **Greedy evaluation**: after training, the policy is played with ε = 0, without learning, over 100 episodes. The mean of these episodes is the main measure.
-- **Several seeds**: each configuration is trained with several independent random seeds. The result is reported as mean ± standard deviation across these training runs.
-- **Success threshold**: on CartPole-v1, a mean greater than or equal to 475 over 100 evaluation episodes.
-- **Curves**: the raw reward per episode is plotted in the background, and the 100-episode moving average as the main curve, because the raw value is very noisy.
 
 <a id="algorithms"></a>
 ## Algorithms
